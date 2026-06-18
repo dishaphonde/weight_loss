@@ -942,22 +942,33 @@ renderWeightHistory();
 setInterval(updateCountdown, 1000);
 
 // Server sync helpers
+function baseApiUrl() {
+  const host = window.location.hostname;
+  // if running locally prefer explicit server url (input field)
+  if (host === 'localhost' || host === '127.0.0.1') {
+    const val = document.getElementById('server-url').value || 'http://localhost:3000';
+    return val.replace(/\/$/, '');
+  }
+  // when deployed, use relative path so platform routing handles /api/data
+  return '';
+}
+
 async function syncToServer() {
-  const url = document.getElementById('server-url').value || 'http://localhost:3000';
+  const base = baseApiUrl();
+  const endpoint = (base ? base : '') + '/api/data';
   const data = getData();
   try {
-    const res = await fetch(url.replace(/\/$/, '') + '/api/data', {
-      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
-    });
+    const res = await fetch(endpoint, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
     const j = await res.json();
-    if(j.ok) showNotif('⬆️ Synced to server'); else showNotif('⚠️ Sync failed');
+    if(j && j.ok) showNotif('⬆️ Synced to server'); else showNotif('⚠️ Sync failed');
   } catch(e) { showNotif('⚠️ Sync error'); console.error(e); }
 }
 
 async function loadFromServer() {
-  const url = document.getElementById('server-url').value || 'http://localhost:3000';
+  const base = baseApiUrl();
+  const endpoint = (base ? base : '') + '/api/data';
   try {
-    const res = await fetch(url.replace(/\/$/, '') + '/api/data');
+    const res = await fetch(endpoint);
     const j = await res.json();
     if(j && j.ok) {
       saveData(j.data || {});
